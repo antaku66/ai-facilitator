@@ -6,7 +6,9 @@ const priority = z.enum(["high", "medium", "low"]);
 
 export const facilitatorOutputSchema = z.object({
   currentAgenda: z.object({
-    agendaId: z.string(),
+    // 入力 agendas の 1始まり index。範囲外/欠落は 0(=不明)に寄せ、analysis側で
+    // 「現在のアクティブ議題を維持」にフォールバックする(誤って議題1へ戻さない)。
+    agendaIndex: z.coerce.number().int().catch(0),
     confidence: z.number().min(0).max(1).catch(0.5),
   }),
   decisionCandidates: z

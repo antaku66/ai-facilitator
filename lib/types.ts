@@ -40,14 +40,16 @@ export type OpenQuestion = {
 export type FacilitatorInput = {
   meetingGoal: string;
   agendas: {
-    id: string;
+    // 1始まりの通し番号。LLMは currentAgenda をこの番号で指す(UUIDを書き写させない:
+    // 小型モデルはUUIDを正確に複写できず、不一致だと議題が無言で更新されなくなるため)。
+    index: number;
     title: string;
     goal: string;
     plannedMinutes?: number;
     requiredDecisions: string[];
   }[];
   agendaStates: {
-    agendaId: string;
+    index: number;
     status: string;
     decisionCandidates: unknown[];
     openQuestions: unknown[];

@@ -28,12 +28,14 @@ function buildSystemPrompt(sourceLang: SourceLang): string {
 - 同じ指摘を繰り返さないため安定したdedupeKey(英数字とハイフン)を付ける
 - アジェンダと関係ない発言が続く場合だけdriftAlert.isDriftingをtrueにする
 - 議題の予定時間(plannedMinutes)を経過時間(elapsedMinutes)が超えそうな場合はtime_warningを出す
+- currentAgenda.agendaIndex は、今まさに議論している議題の index(入力agendasの1始まり通し番号)を整数で返す。
+  話が次の議題へ進んだら必ずその index に更新する。判断できないときのみ 0 を返す。
 ${outputLangRule}
 - 出力は後述のJSONスキーマに厳密に従い、JSONオブジェクトのみを返す
 
 出力JSONの形:
 {
-  "currentAgenda": {"agendaId": "<入力agendasのid>", "confidence": 0.0〜1.0},
+  "currentAgenda": {"agendaIndex": <入力agendasのindex(整数)>, "confidence": 0.0〜1.0},
   "decisionCandidates": [{"text": "...", "status": "proposed"|"tentative"|"confirmed", "confidence": 0.0〜1.0, "evidenceStartMs": [数値ms]}],
   "openQuestions": [{"text": "...", "priority": "high"|"medium"|"low", "reason": "..."}],
   "recommendedActions": [{"type": "ask_question"|"decision_support"|"time_warning"|"drift_alert"|"summarize", "priority": "high"|"medium"|"low", "text": "...", "reason": "...", "dedupeKey": "...", "evidenceStartMs": [数値ms]}],

@@ -105,15 +105,15 @@ async function runAnalysis(meetingId: string, force: boolean): Promise<void> {
 
   const input: FacilitatorInput = {
     meetingGoal: meeting.goal,
-    agendas: agendas.map((a) => ({
-      id: a.id,
+    agendas: agendas.map((a, i) => ({
+      index: i + 1,
       title: a.title,
       goal: a.goal,
       plannedMinutes: a.plannedMinutes ?? undefined,
       requiredDecisions: safeParseArray<string>(a.requiredDecisions ?? "[]"),
     })),
-    agendaStates: agendas.map((a) => ({
-      agendaId: a.id,
+    agendaStates: agendas.map((a, i) => ({
+      index: i + 1,
       status: a.state?.status ?? "not_started",
       decisionCandidates: safeParseArray(a.state?.decisionCandidates ?? "[]"),
       openQuestions: safeParseArray(a.state?.openQuestions ?? "[]"),
@@ -140,9 +140,13 @@ async function runAnalysis(meetingId: string, force: boolean): Promise<void> {
   if (!current || current.status === "completed") return;
 
   // 5. agenda_states更新(現在の議題をin_progressに。resolvedは維持)
-  const currentAgenda = agendas.find(
-    (a) => a.id === output.currentAgenda.agendaId,
-  );
+  //    LLMは1始まりindexで現在議題を指す。範囲外/0(不明)のときは、いま
+  //    in_progressの議題を維持する(誤って議題1へ戻さない)。
+  const idx = output.currentAgenda.agendaIndex;
+  const currentAgenda =
+    idx >= 1 && idx <= agendas.length
+      ? agendas[idx - 1]
+      : agendas.find((a) => a.state?.status === "in_progress");
   if (currentAgenda) {
     const status =
       currentAgenda.state?.status === "resolved" ? "resolved" : "in_progress";
@@ -171,6 +175,32 @@ async function runAnalysis(meetingId: string, force: boolean): Promise<void> {
         state: { status, decisionCandidates, openQuestions },
       },
     });
+
+    // アクティブ(in_progress)は常に1件になるよう、他に残るin_progressを解決済みへ降格する。
+    // これがないと議題が進んでも前のカードが光ったまま=「アクティブが切り替わらない」。
+    // 決定候補・未決事項はその議題で積んだ内容なので保持する(statusだけ変える)。
+    for (const a of agendas) {
+      if (a.id === currentAgenda.id) continue;
+      if (a.state?.status !== "in_progress") continue;
+      const keptDecisions = safeParseArray(a.state?.decisionCandidates ?? "[]");
+      const keptQuestions = safeParseArray(a.state?.openQuestions ?? "[]");
+      store.upsertAgendaState(a.id, {
+        status: "resolved",
+        decisionCandidates: JSON.stringify(keptDecisions),
+        openQuestions: JSON.stringify(keptQuestions),
+      });
+      bus.publish(meetingId, {
+        type: "agenda_state_updated",
+        payload: {
+          agendaId: a.id,
+          state: {
+            status: "resolved",
+            decisionCandidates: keptDecisions,
+            openQuestions: keptQuestions,
+          },
+        },
+      });
+    }
   }
 
   // driftAlertがtrueなのにdrift_alertアクションがない場合は補完する

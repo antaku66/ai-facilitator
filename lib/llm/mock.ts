@@ -8,17 +8,20 @@ import type { FacilitatorOutput } from "./schema";
 export const mockProvider: LLMProvider = {
   async completeJSON({ system, user }) {
     const input = extractInput(user);
-    const agendaId = input?.agendas[0]?.id ?? "unknown";
     const lastSeg = input?.recentTranscript.at(-1);
     const lastMs = lastSeg?.startMs ?? 0;
     // 呼び出しごとに提案が変わるよう、transcript件数をdedupeKeyに混ぜる
     const n = input?.recentTranscript.length ?? 0;
+    // 議題の進行を擬似的に再現する: 経過(発話件数)に応じて後ろの議題へ進める。
+    // これによりモックでもアジェンダのアクティブ切替を検証できる。
+    const agendaCount = input?.agendas.length ?? 1;
+    const agendaIndex = Math.min(agendaCount, Math.floor(n / 6) + 1);
     // system プロンプトの出力言語ルールから音源言語を判定する(source=en なら英語出力)
     const en = /in English/.test(system);
 
     const output: FacilitatorOutput = en
       ? {
-          currentAgenda: { agendaId, confidence: 0.8 },
+          currentAgenda: { agendaIndex, confidence: 0.8 },
           decisionCandidates: [
             {
               text: "Adopt OAuth as the authentication method",
@@ -55,7 +58,7 @@ export const mockProvider: LLMProvider = {
           driftAlert: { isDrifting: false },
         }
       : {
-          currentAgenda: { agendaId, confidence: 0.8 },
+          currentAgenda: { agendaIndex, confidence: 0.8 },
           decisionCandidates: [
             {
               text: "認証方式はOAuthを採用する",
