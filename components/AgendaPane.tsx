@@ -6,6 +6,13 @@ import { buildCoLines, CoLines } from "./CoLines";
 
 type Phase = "setup" | "live" | "completed";
 
+// 分入力の正規化。全角数字(０-９)は半角へ変換し、それ以外の非数字は除去する。
+function normalizeMinutesInput(s: string): string {
+  return s
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[^0-9]/g, "");
+}
+
 // setup のアジェンダ編集行(編集項目は title / planned / goal の3つのみ)
 export type AgendaDraft = { title: string; goal: string; planned: string };
 
@@ -69,9 +76,18 @@ export default function AgendaPane({
                   <input
                     className="ag-min-input"
                     value={a.planned}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      // IME変換中に値を書き換えると入力が乱れるため、確定(compositionEnd)まで生値を保持する
+                      const composing = (e.nativeEvent as InputEvent).isComposing;
                       onUpdateDraft(i, {
-                        planned: e.target.value.replace(/[^0-9]/g, ""),
+                        planned: composing
+                          ? e.target.value
+                          : normalizeMinutesInput(e.target.value),
+                      });
+                    }}
+                    onCompositionEnd={(e) =>
+                      onUpdateDraft(i, {
+                        planned: normalizeMinutesInput(e.currentTarget.value),
                       })
                     }
                   />
