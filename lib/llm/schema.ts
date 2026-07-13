@@ -4,6 +4,17 @@ import { z } from "zod";
 
 const priority = z.enum(["high", "medium", "low"]);
 
+// 根拠timestamp。小型モデル(gpt-4o-mini等)は単一要素を裸の数値
+// ("evidenceStartMs": 85000)で返しがちで、配列必須のままだと出力全体が
+// 検証失敗→分析丸ごとスキップになる。配列に正規化し、不正値は[]に落とす
+// ([]はnotification-policyでpriority一段降格として扱われる)。
+const evidenceStartMs = z
+  .preprocess(
+    (v) => (v == null ? [] : Array.isArray(v) ? v : [v]),
+    z.array(z.coerce.number()),
+  )
+  .catch([]);
+
 export const facilitatorOutputSchema = z.object({
   currentAgenda: z.object({
     // 入力 agendas の 1始まり index。範囲外/欠落は 0(=不明)に寄せ、analysis側で
@@ -17,7 +28,7 @@ export const facilitatorOutputSchema = z.object({
         text: z.string(),
         status: z.enum(["proposed", "tentative", "confirmed"]),
         confidence: z.number().min(0).max(1).catch(0.5),
-        evidenceStartMs: z.array(z.number()).default([]),
+        evidenceStartMs,
       }),
     )
     .default([]),
@@ -44,7 +55,7 @@ export const facilitatorOutputSchema = z.object({
         text: z.string(),
         reason: z.string().default(""),
         dedupeKey: z.string(),
-        evidenceStartMs: z.array(z.number()).default([]),
+        evidenceStartMs,
       }),
     )
     .default([]),

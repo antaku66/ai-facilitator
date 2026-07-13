@@ -24,7 +24,7 @@ function buildSystemPrompt(sourceLang: SourceLang): string {
 - confirmed / tentative / proposed を区別する
 - 推奨(recommendedActions)は最大3件
 - 会議中に読める短さにする(各テキストは全角80字以内)
-- 根拠となる発言timestamp(evidenceStartMs)を必ず含める
+- 根拠となる発言timestamp(evidenceStartMs)を必ず含める。1件でも必ず数値の配列にする(例: [85000])
 - 同じ指摘を繰り返さないため安定したdedupeKey(英数字とハイフン)を付ける
 - アジェンダと関係ない発言が続く場合だけdriftAlert.isDriftingをtrueにする
 - 議題の予定時間(plannedMinutes)を経過時間(elapsedMinutes)が超えそうな場合はtime_warningを出す
@@ -79,8 +79,20 @@ export async function runFacilitator(
             );
       const parsed = facilitatorOutputSchema.safeParse(JSON.parse(raw));
       if (parsed.success) return parsed.data;
-    } catch {
-      // パース失敗・API失敗ともリトライへ
+      // 検証失敗は握りつぶすと「提案が出ない」原因が追えない(要約だけ更新される
+      // 症状になる)ため、devサーバーログに理由を残してリトライへ
+      console.warn(
+        `[facilitator] スキーマ検証失敗 (attempt ${attempt + 1}/2):`,
+        parsed.error.issues
+          .map((i) => `${i.path.join(".")}: ${i.message}`)
+          .join(" / "),
+      );
+    } catch (err) {
+      // JSONパース失敗・API失敗ともリトライへ
+      console.warn(
+        `[facilitator] LLM呼び出し失敗 (attempt ${attempt + 1}/2):`,
+        err instanceof Error ? err.message : err,
+      );
     }
   }
   return null;
