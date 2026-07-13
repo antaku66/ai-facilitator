@@ -128,7 +128,8 @@ export type ReportData = {
   recap: string;
   decisions: ReportDecisionGroup[];
   actions: ReportActionItem[];
-  // 発言録(話者付き)。音源言語のときのみ非空。他言語では空配列(注記を表示)
+  // 主要な発言の抜粋(話者付き)。全文は載せず、LLMが議事録に必要な発言だけを選ぶ。
+  // 音源言語かつ抽出成功時のみ非空。他言語では空配列(注記を表示)
   transcript: { speaker: string; ts: string; text: string }[];
 };
 

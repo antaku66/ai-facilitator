@@ -9,6 +9,7 @@ import {
   type ReportDecisionGroup,
   type SourceLang,
 } from "@/lib/types";
+import { selectKeyUtterances } from "@/lib/llm/keyUtterances";
 import { store } from "./store";
 import { waitForLock } from "./locks";
 import { buildReportData, formatMs } from "./report";
@@ -18,7 +19,7 @@ import { toAgendaDTO } from "./dto";
 // 1. status CAS(created|live → finalizing)で二重実行を防止
 // 2. メモリ上のライブチャンク連結 or アップロード音声 → Scribe Fast + diarization
 //    (不可なら話者なしへフォールバック)
-// 3. Summarizerで recap / summary / action items(パーツ失敗は空文字で継続)
+// 3. Summarizerで recap / action items、LLMで主要発言を抽出(パーツ失敗は空で継続)
 // 4. 音源言語版 + 併記言語版(source=jaのときEnglish)の構造化議事録を生成
 // 5. completed。既にcompletedなら再生成せず既存を返す(二重課金防止)
 // 6. 音声はメモリから解放(「会議終了時に破棄」)
@@ -199,7 +200,15 @@ async function runFinalize(
 
   const agendaDtos = agendas.map((a) => toAgendaDTO(a));
 
-  // 音源言語版(話者付き発言録つき)
+  // 発言録は全文ではなく主要な発言(決定・依頼・重要論点など)だけをLLMで抽出して載せる。
+  // 抽出に失敗した場合は発言録なしで継続する(recap/決定事項/アクションで内容は担保される)。
+  const keyIndices = await selectKeyUtterances(
+    transcript.map((t) => ({ speaker: t.speaker, text: t.text })),
+    meetingId,
+  );
+  const keyTranscript = (keyIndices ?? []).map((i) => transcript[i]);
+
+  // 音源言語版(主要発言の抜粋つき)
   const decisionsSource: ReportDecisionGroup[] = agendaDtos.map((a) => ({
     agenda: a.title,
     items: [
@@ -216,7 +225,7 @@ async function runFinalize(
     recap: await summarizePart("recap", sourceCode),
     actionItemsText: await summarizePart("action_items", sourceCode),
     decisions: decisionsSource,
-    transcript: transcript.map((t) => ({
+    transcript: keyTranscript.map((t) => ({
       speaker: t.speaker ?? "",
       ts: formatMs(t.startMs),
       text: t.text,
@@ -226,7 +235,7 @@ async function runFinalize(
 
   // 併記言語版(相手言語=音源でない方。source=ja→en / source=en→ja)。
   // recap/actions は Summarizer(相手言語)で直接生成、決定/未決は分析で蓄積した textCo を使う。
-  // 発言録全文は音源言語のみ提供するため空(モーダルで注記表示)。
+  // 主要発言の抜粋は音源言語のみ提供するため空(モーダルで注記表示)。
   const co = coLang(sourceLang);
   const coCode = langCode(co);
   const titleCo = await translate({

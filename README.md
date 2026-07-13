@@ -160,6 +160,6 @@ Next.js Local Web App(単一プロセス・単一ページ)
 - Scribe **Batch modeは入出力ともS3必須**のため、ローカル完結の本アプリではfinalizeも**Fast mode+diarization**を使う(上限100MB/2時間)
 - diarizationはpremium扱いのため、使えない場合は話者なし議事録に自動フォールバック
 - Translatorの翻訳ペアは**必ず英語(en-US)を含む**必要がある(ja↔en は1コール。日英以外は英語ピボットが必要)
-- 議事録の各言語版は**Summarizerの出力言語指定で直接生成**(翻訳の再翻訳はしない)。話者付き発言録の全文は音源言語のみ提供
+- 議事録の各言語版は**Summarizerの出力言語指定で直接生成**(翻訳の再翻訳はしない)。話者付き発言録は全文ではなく、LLMが選んだ**主要な発言のみ**を音源言語で掲載(抽出失敗時は発言録なし)
 - ライブチャンクは**10秒**(`CHUNK_SECONDS`で変更可)
 - フォント(Noto Sans JP / JetBrains Mono)はGoogle Fontsから読み込む。本番はself-host推奨

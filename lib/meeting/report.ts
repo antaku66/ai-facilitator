@@ -8,7 +8,7 @@ import type {
 // 最終議事録の構造化データ組み立て(モーダル表示 + Markdownダウンロード用)。
 // 言語別に生成する: recap/actions は Summarizer を config.language 指定で直接生成した文字列、
 // decisions は分析で蓄積した決定候補/未決事項(言語別テキストは呼び出し元で解決済み)、
-// transcript(話者付き全文)は音源言語のときのみ非空。
+// transcript(主要発言の抜粋)は音源言語のときのみ非空。
 
 export function formatMs(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -83,7 +83,7 @@ export type ReportBuildInput = {
   recap: string; // Summarizer(lang)の出力
   actionItemsText: string; // Summarizer(lang)の action_items 出力
   decisions: ReportDecisionGroup[]; // アジェンダ名・項目テキストは lang で解決済み
-  transcript: { speaker: string; ts: string; text: string }[]; // 音源言語のみ非空
+  transcript: { speaker: string; ts: string; text: string }[]; // 主要発言の抜粋。音源言語のみ非空
 };
 
 export function buildReportData(input: ReportBuildInput): ReportData {

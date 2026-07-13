@@ -5,7 +5,8 @@ import type { ReportData, SourceLang } from "@/lib/types";
 import { DICT } from "@/lib/i18n/dict";
 import type { LangView } from "@/lib/client/lang";
 
-// 議事録モーダル。言語タブで1言語ずつ表示。発言録全文は音源言語のみ(他言語は注記)。
+// 議事録モーダル。言語タブで1言語ずつ表示。主要な発言の抜粋は音源言語のみ
+// (他言語タブでは注記、音源言語で抽出結果が空ならセクションごと非表示)。
 export default function MinutesModal({
   lv,
   reportSource,
@@ -33,7 +34,7 @@ export default function MinutesModal({
 
   const download = () => {
     if (!report) return;
-    const md = reportToMarkdown(report, ml, DICT[lv.source].name);
+    const md = reportToMarkdown(report, ml, lv.source);
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -133,28 +134,33 @@ export default function MinutesModal({
                 </>
               )}
 
-              <h2 className="report-h2">{lm.transcriptLabel}</h2>
               {report.transcript.length > 0 ? (
-                <div className="report-transcript">
-                  {report.transcript.map((tr, ti) => (
-                    <div className="report-tr" key={ti}>
-                      <div className="report-tr-meta">
-                        <div className="report-tr-speaker">{tr.speaker || "—"}</div>
-                        <div className="report-tr-ts">{tr.ts}</div>
+                <>
+                  <h2 className="report-h2">{lm.transcriptLabel}</h2>
+                  <div className="report-transcript">
+                    {report.transcript.map((tr, ti) => (
+                      <div className="report-tr" key={ti}>
+                        <div className="report-tr-meta">
+                          <div className="report-tr-speaker">{tr.speaker || "—"}</div>
+                          <div className="report-tr-ts">{tr.ts}</div>
+                        </div>
+                        <p className="report-tr-text">{tr.text}</p>
                       </div>
-                      <p className="report-tr-text">{tr.text}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="report-note">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AA3B7" strokeWidth="1.8">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 8v5M12 16h.01" strokeLinecap="round" />
-                  </svg>
-                  {lm.transcriptNoteTpl.replace("{lang}", DICT[lv.source].name)}
-                </div>
-              )}
+                    ))}
+                  </div>
+                </>
+              ) : ml !== lv.source ? (
+                <>
+                  <h2 className="report-h2">{lm.transcriptLabel}</h2>
+                  <div className="report-note">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AA3B7" strokeWidth="1.8">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v5M12 16h.01" strokeLinecap="round" />
+                    </svg>
+                    {lm.transcriptNoteTpl.replace("{lang}", DICT[lv.source].name)}
+                  </div>
+                </>
+              ) : null}
             </article>
           )}
         </div>
@@ -164,7 +170,7 @@ export default function MinutesModal({
 }
 
 // ReportData → Markdown(.mdダウンロード用)
-function reportToMarkdown(r: ReportData, lang: SourceLang, sourceName: string): string {
+function reportToMarkdown(r: ReportData, lang: SourceLang, source: SourceLang): string {
   const d = DICT[lang];
   const out: string[] = [];
   out.push(`# ${r.title}`);
@@ -197,9 +203,9 @@ function reportToMarkdown(r: ReportData, lang: SourceLang, sourceName: string): 
       .map((t) => `- [${t.ts}]${t.speaker ? ` ${t.speaker}:` : ""} ${t.text}`)
       .join("\n");
     out.push(`## ${d.transcriptLabel}\n\n${lines}`);
-  } else {
+  } else if (lang !== source) {
     out.push(
-      `## ${d.transcriptLabel}\n\n${d.transcriptNoteTpl.replace("{lang}", sourceName)}`,
+      `## ${d.transcriptLabel}\n\n${d.transcriptNoteTpl.replace("{lang}", DICT[source].name)}`,
     );
   }
   return out.join("\n\n") + "\n";

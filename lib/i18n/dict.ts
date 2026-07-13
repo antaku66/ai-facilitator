@@ -125,12 +125,12 @@ export const DICT: Record<UiLang, Dict> = {
     decidedLabel: "決定",
     openLabel: "未決",
     actionsLabel: "アクションアイテム",
-    transcriptLabel: "発言録(話者付き)",
+    transcriptLabel: "主要な発言(話者付き)",
     dateLabel: "日時",
     durLabel: "所要",
     partLabel: "参加者",
     transcriptNoteTpl:
-      "発言録の全文は入力言語（{lang}）のみ提供されます。要約・決定事項・アクションをご参照ください。",
+      "主要な発言の抜粋は入力言語（{lang}）のみ提供されます。要約・決定事項・アクションをご参照ください。",
     emptyTranscript:
       "まだ発言がありません。「会議を開始」で字幕が表示されます。",
     startError: "会議の開始に失敗しました",
@@ -210,12 +210,12 @@ export const DICT: Record<UiLang, Dict> = {
     decidedLabel: "Decided",
     openLabel: "Open",
     actionsLabel: "Action items",
-    transcriptLabel: "Transcript (with speakers)",
+    transcriptLabel: "Key remarks (with speakers)",
     dateLabel: "Date",
     durLabel: "Duration",
     partLabel: "Participants",
     transcriptNoteTpl:
-      "The full transcript is available only in the input language ({lang}). Please refer to the recap, decisions and actions.",
+      "Key remarks are available only in the input language ({lang}). Please refer to the recap, decisions and actions.",
     emptyTranscript:
       'No speech yet. Press "Start meeting" to show live captions.',
     startError: "Failed to start the meeting",
