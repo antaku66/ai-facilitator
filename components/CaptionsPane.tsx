@@ -9,21 +9,17 @@ import { buildCoLines, CoLines } from "./CoLines";
 type Phase = "setup" | "live" | "completed";
 
 // PANE 1: ライブ字幕。setup=空状態+録音同意ボックス。live/completed=原文先行+訳後追いの併記。
-// 会議の進行要約(rolling summary: Summarizer生成)を字幕リストの上に常時表示する。
+// 進行要約(rolling summary)はアジェンダ列(AgendaPane)に表示する。字幕を圧迫しないため。
 export default function CaptionsPane({
   phase,
   lv,
   segments,
   translatingIds,
-  summary,
-  summaryCo,
 }: {
   phase: Phase;
   lv: LangView;
   segments: SegmentDTO[];
   translatingIds: Set<string>;
-  summary: string | null;
-  summaryCo: string | null;
 }) {
   const t = lv.dict;
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -76,25 +72,6 @@ export default function CaptionsPane({
         </div>
       ) : (
         <>
-          {summary && summary.trim() && (
-            <div className="cap-summary">
-              <div className="cap-summary-head">
-                <span>{t.recapLabel}</span>
-                {lv.sub && <span className="cap-summary-sub">{lv.sub.recapLabel}</span>}
-              </div>
-              <div className="co-lines">
-                <CoLines
-                  lines={buildCoLines({
-                    source: lv.source,
-                    active: lv.active,
-                    text: summary,
-                    textCo: summaryCo,
-                  })}
-                  hideTags={lv.hideTags}
-                />
-              </div>
-            </div>
-          )}
           <div className="cap-list" ref={bodyRef}>
             {shown.length === 0 && <p className="empty-text">{t.emptyTranscript}</p>}
           {shown.map((s) => (

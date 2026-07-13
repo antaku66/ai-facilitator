@@ -724,16 +724,19 @@ textarea::placeholder {
   gap: 4px;
 }
 
-/* 進行要約カード(rolling summary。字幕リストの上に常時表示) */
-.cap-summary {
+/* 進行要約カード(rolling summary。アジェンダ列の議題リスト上に常時表示) */
+/* 高さを上限%で抑えて内部スクロールさせ、要約が伸びても議題カードを圧迫しない */
+.ag-summary {
   flex: none;
-  margin: 12px 18px 0;
+  margin: 14px 18px 0;
   padding: 11px 13px;
-  background: var(--cap-tint);
-  border: 1px solid #cfeae4;
+  background: #f8f5ff;
+  border: 1px solid #e6ddfb;
   border-radius: 12px;
+  max-height: 30%;
+  overflow-y: auto;
 }
-.cap-summary-head {
+.ag-summary-head {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -742,9 +745,9 @@ textarea::placeholder {
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--cap);
+  color: var(--agenda);
 }
-.cap-summary-sub {
+.ag-summary-sub {
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0;

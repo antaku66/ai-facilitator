@@ -10,6 +10,7 @@ type Phase = "setup" | "live" | "completed";
 export type AgendaDraft = { title: string; goal: string; planned: string };
 
 // PANE 2: アジェンダ。setup=インライン編集エディタ。live/completed=議題ごとの進捗。
+// 進行要約(rolling summary)は議題リストの上に常時表示する(字幕を圧迫しないためこちらに集約)。
 export default function AgendaPane({
   phase,
   lv,
@@ -18,6 +19,8 @@ export default function AgendaPane({
   onAddRow,
   onRemoveRow,
   agendas,
+  summary,
+  summaryCo,
 }: {
   phase: Phase;
   lv: LangView;
@@ -26,6 +29,8 @@ export default function AgendaPane({
   onAddRow: () => void;
   onRemoveRow: (i: number) => void;
   agendas: AgendaDTO[];
+  summary: string | null;
+  summaryCo: string | null;
 }) {
   const t = lv.dict;
   const isSetup = phase === "setup";
@@ -94,7 +99,29 @@ export default function AgendaPane({
           ))}
         </div>
       ) : (
-        <div className="ag-list">
+        <>
+          {summary && summary.trim() && (
+            <div className="ag-summary">
+              <div className="ag-summary-head">
+                <span>{t.recapLabel}</span>
+                {lv.sub && (
+                  <span className="ag-summary-sub">{lv.sub.recapLabel}</span>
+                )}
+              </div>
+              <div className="co-lines">
+                <CoLines
+                  lines={buildCoLines({
+                    source: lv.source,
+                    active: lv.active,
+                    text: summary,
+                    textCo: summaryCo,
+                  })}
+                  hideTags={lv.hideTags}
+                />
+              </div>
+            </div>
+          )}
+          <div className="ag-list">
           {agendas.map((a, i) => {
             const status = a.state.status;
             const isActive = status === "in_progress";
@@ -149,7 +176,8 @@ export default function AgendaPane({
               </div>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

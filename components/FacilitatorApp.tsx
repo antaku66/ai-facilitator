@@ -453,8 +453,6 @@ export default function FacilitatorApp({
           lv={lv}
           segments={state?.transcripts ?? []}
           translatingIds={translatingIds}
-          summary={state?.meeting.rollingSummary ?? null}
-          summaryCo={state?.meeting.rollingSummaryCo ?? null}
         />
         <AgendaPane
           phase={phase}
@@ -472,6 +470,8 @@ export default function FacilitatorApp({
             )
           }
           agendas={state?.agendas ?? []}
+          summary={state?.meeting.rollingSummary ?? null}
+          summaryCo={state?.meeting.rollingSummaryCo ?? null}
         />
         <SuggestionPane
           phase={phase}
