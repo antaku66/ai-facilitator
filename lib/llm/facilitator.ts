@@ -27,9 +27,13 @@ function buildSystemPrompt(sourceLang: SourceLang): string {
 - 根拠となる発言timestamp(evidenceStartMs)を必ず含める。1件でも必ず数値の配列にする(例: [85000])
 - 同じ指摘を繰り返さないため安定したdedupeKey(英数字とハイフン)を付ける
 - アジェンダと関係ない発言が続く場合だけdriftAlert.isDriftingをtrueにする
-- 議題の予定時間(plannedMinutes)を経過時間(elapsedMinutes)が超えそうな場合はtime_warningを出す
+- time_warningは、現在の議題の経過時間(currentAgendaElapsedMinutes)がその議題の予定時間(plannedMinutes)を
+  超えそう/超えた場合だけ出す。会議全体の経過時間(elapsedMinutes)を各議題のplannedMinutesと比較してはいけない。
+  currentAgendaElapsedMinutesがnullのときはtime_warningを出さない
 - currentAgenda.agendaIndex は、今まさに議論している議題の index(入力agendasの1始まり通し番号)を整数で返す。
-  話が次の議題へ進んだら必ずその index に更新する。判断できないときのみ 0 を返す。
+  入力の currentAgendaIndex は前回の判定。recentTranscript の話題を各議題の title / goal と照らし、
+  別の議題(多くは次の議題)の内容へ移っていたら必ず新しい index に更新して返す。
+  同じ議題が続いているなら currentAgendaIndex をそのまま返す。判断できないときのみ 0 を返す。
 ${outputLangRule}
 - 出力は後述のJSONスキーマに厳密に従い、JSONオブジェクトのみを返す
 

@@ -61,7 +61,14 @@ export type FacilitatorInput = {
     endMs: number;
     text: string;
   }[];
+  // 会議開始からの通算経過分。議題ごとの時間判定には使わない(currentAgendaElapsedMinutesを使う)
   elapsedMinutes: number;
+  // 前回の分析でアクティブと判定した議題の1始まりindex(0=まだ判定なし)。
+  // LLMに「ここから話が進んだか」を明示的に判断させるためのアンカー。
+  currentAgendaIndex: number;
+  // アクティブ議題がin_progressになってからの経過分(アクティブなし/不明はnull)。
+  // time_warningはこの値とその議題のplannedMinutesの比較でのみ出す。
+  currentAgendaElapsedMinutes: number | null;
 };
 
 // ---- クライアントへ渡すDTO(Dateは全てISO文字列にシリアライズ) ----

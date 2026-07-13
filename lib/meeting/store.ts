@@ -43,6 +43,9 @@ export type AgendaStateRow = {
   status: string;
   decisionCandidates: string; // JSON
   openQuestions: string; // JSON
+  // in_progressへ遷移した時刻。議題単位の経過時間(time_warningの基準)に使う。
+  // 会議全体のstartedAtと違い、議題が切り替わる/戻るたびに張り直す。
+  startedAt: Date | null;
   updatedAt: Date;
 };
 
@@ -154,6 +157,7 @@ class MeetingStore {
         status: "not_started",
         decisionCandidates: "[]",
         openQuestions: "[]",
+        startedAt: null,
         updatedAt: now,
       });
       return {
@@ -239,6 +243,11 @@ class MeetingStore {
       if (!b.agendas.some((a) => a.id === agendaId)) continue;
       const existing = b.agendaStates.get(agendaId);
       if (existing) {
+        // in_progressになった時点を議題の開始時刻として記録する(継続中は保持)。
+        // 議題に話が戻った場合も張り直す=「戻ってからの経過時間」で時間警告を判定する。
+        if (data.status === "in_progress" && existing.status !== "in_progress") {
+          existing.startedAt = new Date();
+        }
         existing.status = data.status;
         existing.decisionCandidates = data.decisionCandidates;
         existing.openQuestions = data.openQuestions;
@@ -248,6 +257,7 @@ class MeetingStore {
           id: randomUUID(),
           agendaId,
           ...data,
+          startedAt: data.status === "in_progress" ? new Date() : null,
           updatedAt: new Date(),
         });
       }

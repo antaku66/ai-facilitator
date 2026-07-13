@@ -7,6 +7,7 @@ import type { Priority } from "@/lib/types";
 // 3. evidenceStartMsが空のものはpriorityを1段階下げる
 // 4. 表示は最大3件(high優先)
 // 5. 強すぎる表現を弱める
+// 6. time_warningは時間の根拠が立つときだけ通す(shouldAllowTimeWarning)
 
 export type PolicyDecision = {
   action: RecommendedAction;
@@ -40,6 +41,38 @@ export function filterSuggestions(
 
 function demote(p: Priority): Priority {
   return p === "high" ? "medium" : "low";
+}
+
+// time_warning用の予定分消化率しきい値。「超えそう」(残り2割)から警告を許可する。
+const TIME_WARNING_RATIO = 0.8;
+
+// time_warningを通してよいかの決定論ゲート。
+// LLMは会議通算のelapsedMinutesと議題のplannedMinutesを混同して早すぎる
+// 「次の議題へ」を出すことがあるため、サーバー側で時間の根拠を検算する。
+// 許可するのは次のどちらかのときだけ:
+// - アクティブ議題の経過分がその議題の予定分の8割に達した
+// - 会議通算の経過分が全議題の予定分合計を超えた(会議全体の超過)
+// 予定分が未設定なら比較の根拠がないので出さない。
+export function shouldAllowTimeWarning(opts: {
+  agendaPlannedMinutes: number | null;
+  agendaElapsedMinutes: number | null;
+  totalPlannedMinutes: number; // 0 = 全議題で未設定
+  meetingElapsedMinutes: number;
+}): boolean {
+  const {
+    agendaPlannedMinutes,
+    agendaElapsedMinutes,
+    totalPlannedMinutes,
+    meetingElapsedMinutes,
+  } = opts;
+  if (
+    agendaPlannedMinutes != null &&
+    agendaElapsedMinutes != null &&
+    agendaElapsedMinutes >= agendaPlannedMinutes * TIME_WARNING_RATIO
+  ) {
+    return true;
+  }
+  return totalPlannedMinutes > 0 && meetingElapsedMinutes >= totalPlannedMinutes;
 }
 
 // 「OAuthで決定してください」→「OAuthで進めるとよさそうです」のような表現緩和
