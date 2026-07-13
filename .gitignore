@@ -1,0 +1,17 @@
+# dependencies / build
+node_modules/
+.next/
+out/
+
+# env / secrets
+.env
+.env.local
+.env.*.local
+
+# local data (DBやディスク保存は行わない。念のための防御的エントリ)
+*.db
+tmp/
+
+# misc
+.DS_Store
+*.tsbuildinfo
